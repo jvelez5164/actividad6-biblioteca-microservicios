@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Aplicación de biblioteca académica con arquitectura de microservicios REST y Supabase." />
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles.css" />
+  <title>Biblioteca | Arquitectura de Microservicios</title>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="logo">B</span><span><strong>Biblioteca Distribuida</strong><small>Actividad #6 · Universidad Técnica de Manabí</small></span></div>
+      <span class="pill">Node.js · REST · Supabase</span>
+    </header>
+    <main>
+      <section class="hero">
+        <p class="eyebrow">DESARROLLO DE APLICACIONES WEB · UNIDAD 3</p>
+        <h1>Gestión de biblioteca por <em>microservicios</em></h1>
+        <p>Registra usuarios, incorpora libros y gestiona préstamos mediante tres servicios independientes que se comunican a través de APIs REST.</p>
+        <div class="service-status" aria-label="Estado de los servicios">
+          <span id="status-usuarios" class="status"><i></i>Usuarios: verificando</span>
+          <span id="status-libros" class="status"><i></i>Libros: verificando</span>
+          <span id="status-prestamos" class="status"><i></i>Préstamos: verificando</span>
+        </div>
+      </section>
+      <div class="summary" aria-label="Resumen de registros">
+        <article class="stat"><span class="stat-icon">01</span><span>Usuarios registrados</span><strong id="total-usuarios">—</strong></article>
+        <article class="stat"><span class="stat-icon">02</span><span>Libros disponibles</span><strong id="total-libros">—</strong></article>
+        <article class="stat"><span class="stat-icon">03</span><span>Préstamos realizados</span><strong id="total-prestamos">—</strong></article>
+      </div>
+      <nav class="tabs" aria-label="Módulos de la biblioteca">
+        <button type="button" class="tab active" data-tab="usuarios" aria-selected="true">Usuarios</button>
+        <button type="button" class="tab" data-tab="libros" aria-selected="false">Libros</button>
+        <button type="button" class="tab" data-tab="prestamos" aria-selected="false">Préstamos</button>
+      </nav>
+      <section class="module active" id="module-usuarios" aria-label="Microservicio Usuarios">
+        <div class="module-heading"><div><span class="overline">MICROSERVICIO 01</span><h2>Administración de usuarios</h2><p>Registra lectores y consulta los usuarios almacenados en Supabase.</p></div><span class="api-tag">GET / POST · /api/usuarios</span></div>
+        <div class="module-grid">
+          <form class="form-card" id="form-usuario"><h3>Nuevo usuario</h3><label for="nombre">Nombre completo</label><input id="nombre" name="nombre" maxlength="120" required placeholder="Ej. María López" /><label for="correo">Correo electrónico</label><input id="correo" name="correo" type="email" maxlength="180" required placeholder="correo@ejemplo.com" /><button type="submit" class="primary">Registrar usuario</button></form>
+          <div class="data-card"><div class="data-head"><h3>Usuarios registrados</h3><button type="button" class="refresh" data-refresh="usuarios">Actualizar</button></div><div class="table-scroll"><table><thead><tr><th>ID</th><th>Nombre</th><th>Correo</th></tr></thead><tbody id="tabla-usuarios"><tr><td colspan="3" class="empty">Cargando usuarios…</td></tr></tbody></table></div></div>
+        </div>
+      </section>
+      <section class="module" id="module-libros" aria-label="Microservicio Libros" hidden>
+        <div class="module-heading"><div><span class="overline">MICROSERVICIO 02</span><h2>Catálogo de libros</h2><p>Agrega títulos y revisa cuáles están disponibles para préstamo.</p></div><span class="api-tag">GET / POST · /api/libros</span></div>
+        <div class="module-grid">
+          <form class="form-card" id="form-libro"><h3>Nuevo libro</h3><label for="titulo">Título del libro</label><input id="titulo" name="titulo" maxlength="180" required placeholder="Ej. Bases de Datos" /><label for="autor">Autor</label><input id="autor" name="autor" maxlength="140" required placeholder="Ej. Autora o autor" /><button type="submit" class="primary">Registrar libro</button></form>
+          <div class="data-card"><div class="data-head"><h3>Libros registrados</h3><button type="button" class="refresh" data-refresh="libros">Actualizar</button></div><div class="table-scroll"><table><thead><tr><th>ID</th><th>Título</th><th>Autor</th><th>Disponibilidad</th></tr></thead><tbody id="tabla-libros"><tr><td colspan="4" class="empty">Cargando libros…</td></tr></tbody></table></div></div>
+        </div>
+      </section>
+      <section class="module" id="module-prestamos" aria-label="Microservicio Préstamos" hidden>
+        <div class="module-heading"><div><span class="overline">MICROSERVICIO 03</span><h2>Registro de préstamos</h2><p>Antes de crear un préstamo, este servicio comprueba por HTTP que el usuario existe y que el libro está disponible.</p></div><span class="api-tag">GET / POST · /api/prestamos</span></div>
+        <div class="module-grid">
+          <form class="form-card" id="form-prestamo"><h3>Nuevo préstamo</h3><label for="usuario_id">Usuario</label><select id="usuario_id" name="usuario_id" required><option value="">Seleccione un usuario</option></select><label for="libro_id">Libro disponible</label><select id="libro_id" name="libro_id" required><option value="">Seleccione un libro</option></select><p class="hint">Un libro ya prestado no puede asignarse de nuevo. Cada libro representa un ejemplar.</p><button type="submit" class="primary">Registrar préstamo</button></form>
+          <div class="data-card"><div class="data-head"><h3>Historial de préstamos</h3><button type="button" class="refresh" data-refresh="prestamos">Actualizar</button></div><div class="table-scroll"><table><thead><tr><th>ID</th><th>Usuario</th><th>Libro</th><th>Fecha</th></tr></thead><tbody id="tabla-prestamos"><tr><td colspan="4" class="empty">Cargando préstamos…</td></tr></tbody></table></div></div>
+        </div>
+      </section>
+      <section class="architecture" aria-label="Esquema de arquitectura">
+        <span class="overline">ARQUITECTURA DISTRIBUIDA</span>
+        <h2>Servicios aislados, comunicación por API REST</h2>
+        <div class="architecture-items"><div>Frontend web<small>HTML · CSS · JavaScript</small></div><span>↔</span><div>Usuarios<small>Puerto 3001</small></div><div>Libros<small>Puerto 3002</small></div><div>Préstamos<small>Puerto 3003</small></div><span>↔</span><div>Supabase<small>3 tablas independientes</small></div></div>
+        <p>Los datos se almacenan en PostgreSQL a través de Supabase. Las credenciales de acceso permanecen únicamente en el backend.</p>
+      </section>
+    </main>
+    <footer>Proyecto académico · Universidad Técnica de Manabí · Desarrollo de Aplicaciones Web</footer>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

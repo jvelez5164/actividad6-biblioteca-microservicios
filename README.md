@@ -117,6 +117,18 @@ Préstamos ──HTTP PATCH autenticado──> Libros (reserva atómica)
 
 La API REST de Supabase se utiliza solo desde los backends. Las tablas tienen RLS habilitado y acceso del backend mediante la clave secreta de servidor almacenada en variables privadas. La reserva utiliza un `PATCH` condicional, pero la coordinación entre servicios no constituye una transacción distribuida plenamente tolerante a fallos. Existe una compensación básica si no se puede guardar el préstamo.
 
+## Despliegue automático en Render con `render.yaml` (v1.2)
+
+Se recomienda usar **Render → New → Blueprint** para crear **tres Web Services Node.js** y **un Static Site** desde este mismo repositorio. `render.yaml` enlaza automáticamente URLs HTTPS entre microservicios, genera la clave interna en Render y monta el frontend con las rutas públicas. Solo se introducen por el Dashboard las credenciales privadas de Supabase.
+
+- Actualizar el repositorio del estudiante **sin usar Git**: `powershell -ExecutionPolicy Bypass -File .\scripts\actualizar-github-gh.ps1` (requiere `gh` autenticado). El script solo publica una lista verificada de archivos del proyecto, excluyendo `.env`.
+- Render → **New → Blueprint** → vincular el repositorio → rama `main` → `render.yaml` → revisar los cuatro servicios.
+- Para cada uno de los tres servicios backend, rellenar `SUPABASE_URL` y `SUPABASE_SECRET_KEY` desde el Dashboard, sin pegarlas en el repositorio.
+- Comprobar `https://...onrender.com/health` (proceso activo) y `https://...onrender.com/health/db` (conexión real a Supabase) en cada backend.
+- Abrir el servicio `utm-a6-frontend` y probar usuario, libro, préstamo y validaciones.
+
+La guía completa está en `docs/03_DESPLIEGUE_RENDER.md`. Render Free proporciona 750 horas compartidas por workspace/mes, y los servicios gratuitos se suspenden tras inactividad: **tres servicios permanentemente activos excederían la cuota**. El despliegue está pensado para realizar las demostraciones, no para alojar un sistema real de uso continuo.
+
 ## Publicación y cambio de cuenta GitHub
 
 - `docs/02_GITHUB_ESTUDIANTE.md`: pasos para no mezclar las cuentas personal y del estudiante.

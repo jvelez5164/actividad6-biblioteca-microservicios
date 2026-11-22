@@ -1,0 +1,19 @@
+{
+  "name": "actividad6-biblioteca-microservicios",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Actividad 6 UTM: biblioteca con tres microservicios REST, frontend y persistencia en Supabase PostgreSQL.",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "init:env": "node scripts/preparar-entorno.js",
+    "start": "node scripts/iniciar-local.js",
+    "dev": "node scripts/iniciar-local.js",
+    "start:usuarios": "node servicios/usuarios/server.js",
+    "start:libros": "node servicios/libros/server.js",
+    "start:prestamos": "node servicios/prestamos/server.js",
+    "start:frontend": "node frontend/server.js",
+    "test": "node --test tests/integracion.test.js",
+    "check": "node --check shared/config.js && node --check shared/supabase.js && node --check shared/http.js && node --check frontend/app.js && node --check servicios/usuarios/server.js && node --check servicios/libros/server.js && node --check servicios/prestamos/server.js"
+  },
+  "license": "MIT"
+}

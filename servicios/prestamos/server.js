@@ -9,6 +9,11 @@ const librosUrl = (process.env.LIBROS_URL || 'http://localhost:3002').replace(/\
 const auth = () => ({ 'X-Internal-Key': required('INTERNAL_API_KEY') });
 
 serve('prestamos', Number(process.env.PORT || process.env.PRESTAMOS_PORT || 3003), async (req, res, path) => {
+  // Comprobación REAL de conexión al esquema Supabase (sin revelar datos privados).
+  if (req.method === 'GET' && path === '/health/db') {
+    await request(TABLE, { select: 'id', limit: 1 });
+    return json(res, 200, { estado: 'ok', servicio: 'prestamos', supabase: 'conectado' });
+  }
   if (path === '/api/prestamos' && req.method === 'GET') {
     const prestamos = await request(TABLE, { select, order: 'id.desc' });
     return json(res, 200, { prestamos });

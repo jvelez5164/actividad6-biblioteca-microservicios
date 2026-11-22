@@ -114,6 +114,14 @@ test('Flujo distribuido completo: usuarios, libros y préstamos', { timeout: 600
       assert.equal(result.body.servicio, name);
     }
   });
+  await t.test('Los tres microservicios consultan realmente la base de datos en /health/db', async () => {
+    for (const name of ['usuarios', 'libros', 'prestamos']) {
+      const result = await data(await fetch(`${urls[name]}/health/db`));
+      assert.equal(result.status, 200);
+      assert.equal(result.body.servicio, name);
+      assert.equal(result.body.supabase, 'conectado');
+    }
+  });
   await t.test('Frontend estático sirve HTML y JavaScript', async () => {
     const homepage = await fetch(urls.frontend);
     assert.equal(homepage.status, 200);

@@ -4,6 +4,11 @@ const { serve, HttpError, json, readJson, positiveId, textField, requireInternal
 const TABLE = 'a6_libros';
 const select = 'id,titulo,autor,disponible,creado_en';
 serve('libros', Number(process.env.PORT || process.env.LIBROS_PORT || 3002), async (req, res, path) => {
+  // Comprobación REAL de conexión al esquema Supabase (sin revelar datos privados).
+  if (req.method === 'GET' && path === '/health/db') {
+    await request(TABLE, { select: 'id', limit: 1 });
+    return json(res, 200, { estado: 'ok', servicio: 'libros', supabase: 'conectado' });
+  }
   if (req.method === 'GET' && (path === '/api/libros' || path === '/api/libros/disponibles')) {
     const libros = await request(TABLE, { select, order: 'id.desc', filters: path.endsWith('/disponibles') ? 'disponible=eq.true' : '' });
     return json(res, 200, { libros });

@@ -1,0 +1,97 @@
+# Render Blueprint: tres microservicios REST y un frontend estático.
+# Se despliega desde el GitHub DEL ESTUDIANTE. No contiene credenciales.
+# Al crear el Blueprint, Render solicita la URL y la clave secreta Supabase
+# para cada servicio. NO introducir estos valores en GitHub.
+services:
+  - type: web
+    name: utm-a6-usuarios
+    runtime: node
+    plan: free
+    buildCommand: npm run check
+    startCommand: npm run start:usuarios
+    healthCheckPath: /health
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: ALLOWED_ORIGINS
+        fromService:
+          type: web
+          name: utm-a6-frontend
+          envVarKey: RENDER_EXTERNAL_URL
+
+  - type: web
+    name: utm-a6-libros
+    runtime: node
+    plan: free
+    buildCommand: npm run check
+    startCommand: npm run start:libros
+    healthCheckPath: /health
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: INTERNAL_API_KEY
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        fromService:
+          type: web
+          name: utm-a6-frontend
+          envVarKey: RENDER_EXTERNAL_URL
+
+  - type: web
+    name: utm-a6-prestamos
+    runtime: node
+    plan: free
+    buildCommand: npm run check
+    startCommand: npm run start:prestamos
+    healthCheckPath: /health
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: INTERNAL_API_KEY
+        fromService:
+          type: web
+          name: utm-a6-libros
+          envVarKey: INTERNAL_API_KEY
+      - key: USUARIOS_URL
+        fromService:
+          type: web
+          name: utm-a6-usuarios
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: LIBROS_URL
+        fromService:
+          type: web
+          name: utm-a6-libros
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: ALLOWED_ORIGINS
+        fromService:
+          type: web
+          name: utm-a6-frontend
+          envVarKey: RENDER_EXTERNAL_URL
+
+  - type: web
+    name: utm-a6-frontend
+    runtime: static
+    buildCommand: npm run build:frontend
+    staticPublishPath: ./dist
+    envVars:
+      - key: USUARIOS_URL
+        fromService:
+          type: web
+          name: utm-a6-usuarios
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: LIBROS_URL
+        fromService:
+          type: web
+          name: utm-a6-libros
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: PRESTAMOS_URL
+        fromService:
+          type: web
+          name: utm-a6-prestamos
+          envVarKey: RENDER_EXTERNAL_URL

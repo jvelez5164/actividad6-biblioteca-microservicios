@@ -4,6 +4,11 @@ const { serve, HttpError, json, readJson, positiveId, textField } = require('../
 const TABLE = 'a6_usuarios';
 const select = 'id,nombre,correo,creado_en';
 serve('usuarios', Number(process.env.PORT || process.env.USUARIOS_PORT || 3001), async (req, res, path) => {
+  // Comprobación REAL de conexión al esquema Supabase (sin revelar datos privados).
+  if (req.method === 'GET' && path === '/health/db') {
+    await request(TABLE, { select: 'id', limit: 1 });
+    return json(res, 200, { estado: 'ok', servicio: 'usuarios', supabase: 'conectado' });
+  }
   if (path === '/api/usuarios' && req.method === 'GET') {
     const usuarios = await request(TABLE, { select, order: 'id.desc' });
     return json(res, 200, { usuarios });

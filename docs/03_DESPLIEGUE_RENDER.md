@@ -1,65 +1,72 @@
-# Despliegue de los microservicios en Render + Supabase
+# Configuración en Render (GitHub del estudiante + Supabase)
 
-Esta guía se utiliza **después** de probar localmente y subir el repositorio a GitHub del estudiante. No se requiere configurar bases de datos en Render: la base persistente está en Supabase.
+Esta versión incluye **`render.yaml`**: tres Web Services, un Static Site, enlaces automáticos entre servicios y configuración privada a través del Dashboard. No hay claves en el repositorio.
 
-## A. Supabase
+## 1. Actualizar código publicado SIN Git
 
-1. Tener creado el proyecto en Supabase.
-2. Ejecutar `supabase/01_esquema.sql` en SQL Editor.
-3. Verificar que existen `public.a6_usuarios`, `public.a6_libros`, `public.a6_prestamos`.
-4. Copiar Project URL y Secret API key (`sb_secret_...`) a un gestor seguro: no compartirlas ni introducirlas en un archivo rastreado por Git.
+Descargar la **actualización ZIP** y descomprimirla directamente en `D:\actividad6-biblioteca-microservicios`, conservando el `.env` privado existente. En PowerShell dentro de VS Code:
 
-## B. Render: crear tres Web Services
+```powershell
+cd D:\actividad6-biblioteca-microservicios
+npm run check
+npm test
+powershell -ExecutionPolicy Bypass -File .\scripts\actualizar-github-gh.ps1
+```
 
-En Render → **New → Web Service** → conectar el repositorio GitHub del estudiante. Crear tres servicios **distintos** desde el mismo repositorio y con el directorio raíz por defecto (repositorio completo):
+El publicador pregunta la cuenta y exige escribir `PUBLICAR`. Utiliza solamente `gh api`; no ejecuta `git` y únicamente sube los 11 archivos listados, nunca `.env`. Cada actualización se registra como un commit en GitHub.
 
-| Nombre sugerido | Runtime | Build Command | Start Command | Health Check |
-| --- | --- | --- | --- | --- |
-| `utm-a6-usuarios` | Node | `npm run check` | `npm run start:usuarios` | `/health` |
-| `utm-a6-libros` | Node | `npm run check` | `npm run start:libros` | `/health` |
-| `utm-a6-prestamos` | Node | `npm run check` | `npm run start:prestamos` | `/health` |
+Si falla la operación en alguno de los archivos, el script muestra el error. Los archivos anteriores podrían haber quedado subidos; puede ejecutarse de nuevo para completar la lista. La rama usada es la rama predeterminada del repositorio.
 
-Plan Free si está disponible. Render establece `PORT` automáticamente; los tres scripts ya lo admiten.
+## 2. Crear los cuatro recursos desde un Blueprint
 
-**Variables privadas de entorno** (Render → servicio → Environment):
+1. Acceder a https://dashboard.render.com.
+2. **New → Blueprint** y conectar la cuenta GitHub **del estudiante**.
+3. Elegir el repositorio `actividad6-biblioteca-microservicios` y su rama predeterminada (habitualmente `main`).
+4. Ruta del Blueprint: `render.yaml`.
+5. Render debe mostrar **3 Web Services** (`utm-a6-usuarios`, `utm-a6-libros`, `utm-a6-prestamos`) y **1 Static Site** (`utm-a6-frontend`).
+6. Cuando Render solicite los valores de `SUPABASE_URL` y `SUPABASE_SECRET_KEY`, rellenar los de **cada backend** (son seis casillas, dos por servicio). La URL no es una contraseña; la clave `sb_secret_...` sí es privada. **No compartas la clave por chat ni capturas**.
+7. Revisar los recursos y confirmar **Deploy Blueprint**. No hace falta crear una base PostgreSQL en Render.
 
-| Variable | Usuarios | Libros | Préstamos |
-| --- | --- | --- | --- |
-| `SUPABASE_URL` | Sí | Sí | Sí |
-| `SUPABASE_SECRET_KEY` | Sí | Sí | Sí |
-| `INTERNAL_API_KEY` | — | Sí | Sí |
-| `USUARIOS_URL` | — | — | URL pública exacta de Usuarios |
-| `LIBROS_URL` | — | — | URL pública exacta de Libros |
-| `ALLOWED_ORIGINS` | Sí | Sí | Sí |
+**Variable interna:** `INTERNAL_API_KEY` se genera para Libros y se comparte con Préstamos mediante una referencia segura del Blueprint; no se introduce en el frontend.
 
-La `INTERNAL_API_KEY` debe ser **la misma** en Libros y Préstamos. Se puede obtener del `.env` local, pero compartirla **solo** por variables privadas Render, nunca en frontend o GitHub.
+**Conexiones:** `USUARIOS_URL` y `LIBROS_URL` de Préstamos se enlazan con sus servicios en Render; `ALLOWED_ORIGINS` usa la URL HTTPS del sitio estático. El paso de construcción `npm run build:frontend` genera `dist/config.js` con URLs públicas, sin secretos. No hay que editar `frontend/config.js` manualmente.
 
-`ALLOWED_ORIGINS` debe contener la URL pública real del frontend (ejemplo `https://NOMBRE.onrender.com`), sin barra final. Se puede separar varios orígenes con comas para habilitar localhost y GitHub Pages durante pruebas.
+> Si Render informa error al resolver referencias entre servicios durante la creación, comparte el texto del error (sin credenciales). Se puede usar una alternativa manual con las mismas 3 APIs y 1 sitio estático.
 
-Después de crear Usuarios y Libros, copiar sus URLs `https://...onrender.com` a `USUARIOS_URL` y `LIBROS_URL` de Préstamos.
+## 3. Comprobar la publicación
 
-## C. Publicar frontend (opción recomendada: Render Static Site)
+Cada backend recibe una URL HTTPS propia al crearse; no suponemos que sea exactamente el nombre del servicio, porque Render puede agregar un sufijo.
 
-1. Editar `frontend/config.js` localmente y reemplazar las tres URL `http://localhost:*` con las HTTPS públicas de cada backend.
-2. Revisar que **no hay secretos** en `frontend/config.js`.
-3. Hacer commit/push al repositorio del estudiante cuando sea autorizado.
-4. En Render → New → **Static Site** → mismo repositorio.
-5. Root Directory: dejar en blanco; Build Command: `echo frontend-estatico`; Publish Directory: `frontend`.
-6. Abrir URL del sitio; actualizar `ALLOWED_ORIGINS` de los tres backend con esa URL y volver a desplegar si lo solicita Render.
+Con las URL **reales** que muestre Render, abrir:
 
-## D. Alternativa: GitHub Pages
+```text
+https://URL-REAL-USUARIOS.onrender.com/health
+https://URL-REAL-USUARIOS.onrender.com/health/db
+https://URL-REAL-LIBROS.onrender.com/health/db
+https://URL-REAL-PRESTAMOS.onrender.com/health/db
+```
 
-GitHub Pages publica archivos estáticos, pero **no ejecuta Node.js ni el backend**. Crear una configuración manual de Pages que publique `frontend/` (por ejemplo con una acción oficial de Pages activada explícitamente), después de actualizar `frontend/config.js` con las URLs de Render. Establecer `ALLOWED_ORIGINS=https://USUARIO_DEL_ESTUDIANTE.github.io` en los tres servicios, sin ruta del repositorio.
+`/health` solo confirma que el proceso Node responde; **`/health/db` consulta realmente la tabla correspondiente de Supabase** y devuelve `"supabase":"conectado"`. Si `/health` funciona pero `/health/db` falla, revisar `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, la conexión del proyecto y las tablas en Supabase.
 
-No se incluye un workflow de publicación automática para evitar despliegues no autorizados. La opción Render Static Site es la más simple para el ejercicio.
+Abrir el frontend publicado y realizar en este orden:
 
-## E. Validación final
+1. Registrar un usuario de **datos ficticios**.
+2. Registrar un libro.
+3. Registrar un préstamo vinculando el usuario al libro.
+4. Intentar prestar nuevamente el mismo libro (debe rechazarse).
+5. Revisar el historial y verificar los tres registros en Supabase.
+6. Guardar capturas de las cuatro URLs, las tablas y el frontend para el informe académico.
 
-1. `/health` de cada servicio devuelve `{ "estado": "ok", "servicio": "..." }`.
-2. Registrar usuario desde frontend y observarlo en Supabase.
-3. Registrar libro y comprobar `disponible=true`.
-4. Registrar préstamo y comprobar `disponible=false` e historial.
-5. Intentar segundo préstamo del mismo libro: debe ser rechazado.
-6. Verificar que los secretos no aparecen en repositorio, DevTools ni capturas.
+## 4. Si algo falla
 
-**Límites del plan Free:** Render puede suspender los servicios inactivos y reactivarlos con retraso. Los planes y cuotas pueden cambiar; consultarlos antes de publicar. No usar en producción.
+- **Build failed:** revisar Logs del servicio y que la rama tenga `render.yaml`, `scripts/build-frontend.js` y los scripts npm.
+- **Error 503/502 en `/health/db`:** URL o clave de Supabase incorrecta, RLS/permisos, tablas ausentes o Supabase pausado.
+- **Frontend sin conexión aunque `/health/db` responde:** verificar que `dist/config.js` del sitio estático contiene URLs HTTPS públicas y que la respuesta CORS tiene el origen real del frontend. Puede ser necesario `Manual Deploy` del frontend si se construyó antes que los backends.
+- **Un préstamo falla la primera vez:** los tres servicios Free pueden estar dormidos. Reintentar tras verificar `/health` de cada uno.
+- **Blueprint no aparece:** confirmar que `render.yaml` esté visible en GitHub; Render necesita permiso para acceder al repositorio, especialmente si es privado.
+
+## 5. Límites de Render Free
+
+Render asigna **750 horas de instancia gratis por workspace y mes**, compartidas por los Web Services; tres servicios activos de forma permanente consumen más que la cuota. Los servicios gratuitos se suspenden tras 15 minutos sin tráfico. Para la demostración del curso no debería ser necesario mantenerlos despiertos 24/7. El sitio estático cuenta con su propia categoría de alojamiento gratuito.
+
+La aplicación es académica: no hay autenticación de usuarios finales ni mitigación de abusos. No utilizar datos personales reales ni exponerla como servicio productivo.
